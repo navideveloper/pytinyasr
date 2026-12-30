@@ -118,6 +118,7 @@ def _load_library(assets_dir):
             ],
         ),
         "tinyasr_free": (None, [C.c_void_p]),
+        "tinyasr_set_threads": (None, [C.c_void_p, C.c_uint32]),
         "tinyasr_file_new": (
             C.c_void_p,
             [
@@ -165,11 +166,17 @@ class Recognizer:
         - Python lists
 
     Audio arrays must contain mono float32 samples at 16 kHz.
+
+    threads sets how many CPU threads recognition uses. It changes
+    only the speed, not the recognized text.
     """
 
     languages = languages
 
-    def __init__(self, lang="uz", home=HOME):
+    def __init__(self, lang="uz", home=HOME, threads=4):
+
+        if threads < 1:
+            raise ValueError("threads must be at least 1")
 
         home = Path(home).resolve()
         assets_dir = home / "assets"
@@ -211,6 +218,8 @@ class Recognizer:
                 "Failed to load model: "
                 + err.value.decode("utf-8", "replace")
             )
+
+        self._lib.tinyasr_set_threads(self._model, threads)
 
     # Audio decoding
 

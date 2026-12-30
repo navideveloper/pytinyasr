@@ -2,7 +2,7 @@
 
 **A lightweight Python interface for TinyASR — powered by Rust.**
 
-TinyASR for Python brings the original [d karaush/tinyasr](https://github.com/dkaraush/tinyasr) speech recognition engine to Python with a simple and convenient API.
+TinyASR for Python brings the original [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) speech recognition engine to Python with a simple and convenient API.
 
 The original Rust implementation was adapted to Python using `ctypes`, making it possible to use TinyASR from Python applications without rewriting the recognition engine.
 
@@ -21,57 +21,49 @@ The original Rust implementation was adapted to Python using `ctypes`, making it
 
 ## Installation
 
-Install the Python dependency:
+Clone this repository, then install it from the project folder:
 
 ```bash
-uv add miniaudio
+pip install .
 ```
 
-Or using pip:
+Or using uv:
 
 ```bash
-pip install miniaudio
+uv pip install .
 ```
+
+This also installs the `miniaudio` dependency. The Windows library, the Uzbek model and the Silero VAD model are included.
 
 ### Native Library
 
-TinyASR uses a native Rust shared library.
+The wrapper picks the native library for the current operating system from `tinyasr/assets/`:
 
-For Windows, place the compiled `tinyasr.dll` in:
-
-```text
-tinyasr/assets/tinyasr.dll
-```
-
-For Linux, compile the original Rust project and place the resulting shared library in the same assets directory, using the filename expected by your platform-specific Python loader.
-
-For macOS, compile the corresponding dynamic library and configure the loader for `.dylib`.
+| Platform | Expected filename | Included |
+|---|---|---|
+| Windows (x86-64) | `tinyasr.dll` | Yes |
+| Linux | `libtinyasr.so` | No, build it from source |
+| macOS | `libtinyasr.dylib` | No, build it from source |
 
 **Building from source**
 
-Clone the original Rust repository:
-
-https://github.com/dkaraush/tinyasr
-
-Install Rust and Cargo, then build the project using the build instructions provided by the original repository.
+Install Rust and Cargo, then build the original project as a shared library:
 
 ```bash
-cargo build --release
+git clone https://github.com/dkaraush/tinyasr
+cd tinyasr
+cargo rustc --release --lib --features c-api --crate-type cdylib
 ```
 
-Copy the generated native library into the Python package's `assets` directory.
-
-> The library filename and exported symbols must match the Python wrapper's ctypes configuration. The Python wrapper currently uses Windows `tinyasr.dll`; Linux and macOS require platform-specific library loading.
+Copy the library from `target/release/` into `tinyasr/assets/`, then install the package.
 
 ## Language Models
 
-Language models are not bundled with this Python wrapper.
+The Uzbek model (`uz.tzf`) is included. Models for other languages are available from the original project as `.tzf.gz` files:
 
-Download the required language models from the original project:
+https://github.com/dkaraush/tinyasr/tree/main/models
 
-https://github.com/dkaraush/tinyasr
-
-Place the `.tzf` language models and `silero_vad.onnx` in:
+Decompress the file and place the resulting `.tzf` next to the existing models before installing the package:
 
 ```text
 tinyasr/
@@ -119,6 +111,23 @@ with tinyasr.Recognizer(lang="uz") as asr:
     print(asr.transcribe("audio.wav"))
     print(asr.transcribe("audio2.wav"))
 ```
+
+### Threads
+
+Recognition uses 4 CPU threads by default. Change this with `threads`:
+
+```python
+asr = tinyasr.Recognizer(lang="uz", threads=2)
+```
+
+The number of threads affects only the speed, not the recognized text. Speed for a 53-second recording on an AMD Ryzen 5 7535HS (6 cores):
+
+| Threads | Speed |
+|---|---|
+| 1 | 26x realtime |
+| 2 | 43x realtime |
+| 4 | 62x realtime |
+| 6 | 68x realtime |
 
 ## Audio Input
 
@@ -227,7 +236,7 @@ Note: Recognition results are not guaranteed after every chunk. Partial-result b
 
 | Method | Description |
 |---|---|
-| `Recognizer(lang="uz")` | Initialize a recognizer |
+| `Recognizer(lang="uz", threads=4)` | Initialize a recognizer |
 | `asr.transcribe()` | Transcribe audio |
 | `asr.transcribe_bytes()` | Transcribe audio bytes |
 | `asr.words()` | Return word-level timestamps |
@@ -256,7 +265,7 @@ pytinyasr/
 │           └── silero_vad.onnx
 ├── README.md
 ├── pyproject.toml
-└── uv.lock
+└── LICENSE
 ```
 
 ## Platform Support
@@ -267,7 +276,7 @@ pytinyasr/
 | Linux | Rust shared library (`.so`) |
 | macOS | Rust dynamic library (`.dylib`) |
 
-Platform support depends on building the corresponding native library and configuring the Python loader.
+Only the Windows library is included. On Linux and macOS, build it first (see [Native Library](#native-library)); the wrapper then finds it automatically.
 
 ## Credits
 
