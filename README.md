@@ -33,7 +33,7 @@ Or using uv:
 uv pip install .
 ```
 
-This also installs the `miniaudio` dependency. The Windows library, the Uzbek model and the Silero VAD model are included.
+This also installs the `miniaudio` dependency. The Windows and Linux libraries, the Uzbek model and the Silero VAD model are included.
 
 ### Native Library
 
@@ -42,7 +42,7 @@ The wrapper picks the native library for the current operating system from `tiny
 | Platform | Expected filename | Included |
 |---|---|---|
 | Windows (x86-64) | `tinyasr.dll` | Yes |
-| Linux | `libtinyasr.so` | No, build it from source |
+| Linux (x86-64, glibc 2.34+) | `libtinyasr.so` | Yes |
 | macOS | `libtinyasr.dylib` | No, build it from source |
 
 **Building from source**
@@ -260,6 +260,7 @@ pytinyasr/
 │   ├── __init__.py
 │   └── assets/
 │       ├── tinyasr.dll
+│       ├── libtinyasr.so
 │       └── models/
 │           ├── uz.tzf
 │           └── silero_vad.onnx
@@ -273,10 +274,10 @@ pytinyasr/
 | Platform | Native library |
 |---|---|
 | Windows | `tinyasr.dll` |
-| Linux | Rust shared library (`.so`) |
+| Linux | `libtinyasr.so` |
 | macOS | Rust dynamic library (`.dylib`) |
 
-Only the Windows library is included. On Linux and macOS, build it first (see [Native Library](#native-library)); the wrapper then finds it automatically.
+The Windows and Linux libraries are included. On macOS or other architectures, build it first (see [Native Library](#native-library)); the wrapper then finds it automatically.
 
 ## Credits
 
